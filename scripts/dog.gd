@@ -40,7 +40,7 @@ func _ready() -> void:
 	floor_max_angle = 0.9
 	collision_layer = 2
 	collision_mask = 1
-	act = Actor.new()
+	act = DogActor.new()
 	add_child(act)
 	act.setup(who)
 	_look = position + Vector3(0, 1.1, 0)
@@ -49,7 +49,7 @@ func _ready() -> void:
 func become(n: String) -> void:
 	who = n
 	act.queue_free()
-	act = Actor.new()
+	act = DogActor.new()
 	add_child(act)
 	act.setup(who)
 	act.hop(0.3)
@@ -175,6 +175,7 @@ func _physics_process(dt: float) -> void:
 
 func _animate(dt: float, moving: bool, ice: bool, g: float) -> void:
 	var sp := Vector2(velocity.x, velocity.z).length()
+	(act as DogActor).speed = sp
 	act.air = maxf(0.0, position.y - g) if not is_on_floor() else 0.0
 	if sp > 0.6:
 		act.face(Vector3(velocity.x, 0, velocity.z))

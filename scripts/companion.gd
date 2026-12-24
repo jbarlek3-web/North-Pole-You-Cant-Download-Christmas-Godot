@@ -20,7 +20,7 @@ func _ready() -> void:
 func _make() -> void:
 	if act != null:
 		act.queue_free()
-	act = Actor.new()
+	act = DogActor.new()
 	add_child(act)
 	act.setup(who)
 
@@ -103,6 +103,7 @@ func _physics_process(dt: float) -> void:
 		hop_v = maxf(hop_v, 0.0)
 	position.y = lerpf(position.y, g, minf(1.0, dt * 14.0)) if absf(position.y - g) < 3.0 else g
 	act.air = hop_y
+	(act as DogActor).speed = speed
 	var lift := hop_y
 	if bark_t > 0.0:
 		act.set_pose("bark")
