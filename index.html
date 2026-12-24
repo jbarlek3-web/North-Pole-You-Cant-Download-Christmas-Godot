@@ -112,7 +112,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":22725140,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":30434232,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -200,19 +200,33 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
+		// The game pack ships as base64 chunks (pack/index.pck.NN.b64) and is
+		// reassembled here, then handed to the engine as an ArrayBuffer.
+		const PACK_CHUNKS = 11;
+		async function loadPack() {
+			const parts = [];
+			let done = 0;
+			for (let i = 1; i <= PACK_CHUNKS; i++) {
+				const name = 'pack/index.pck.' + String(i).padStart(2, '0') + '.b64';
+				const text = await (await fetch(name)).text();
+				const bin = atob(text.trim());
+				const bytes = new Uint8Array(bin.length);
+				for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+				parts.push(bytes);
+				done += bytes.length;
+				statusProgress.value = done;
+				statusProgress.max = 30434232;
+			}
+			const buf = new Uint8Array(done);
+			let off = 0;
+			for (const p of parts) { buf.set(p, off); off += p.length; }
+			return buf.buffer;
+		}
+		Promise.all([engine.init('index'), loadPack().then((buf) => engine.preloadFile(buf, 'index.pck'))])
+			.then(() => engine.start({ 'args': ['--main-pack', 'index.pck'] }))
+			.then(() => {
+				setStatusMode('hidden');
+			}, displayFailureNotice);
 	}
 }());
 		</script>
